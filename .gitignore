@@ -14,20 +14,20 @@ venv/
 # VS Code
 .vscode/
 
-# ML Datasets
+# ML Datasets (large training dataset)
 backend/app/ml/datasets/plant_disease/
 
 # Training Outputs
 runs/
 backend/app/ml/runs/
 
-# Trained Models
-*.pt
-
-# Uploads
+# Uploaded Images
+backend/app/ml/disease/uploads/
 backend/uploads/
 
 # Logs
 *.log
 logs/
+
+# Old Saved Models
 backend/app/ml/saved_models/

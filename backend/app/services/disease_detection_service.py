@@ -20,9 +20,14 @@ def predict_disease_for_farm(
     farm_id: int,
     image: UploadFile,
 ):
-    # -------------------------------------------------
+    """
+    Upload leaf image, predict disease using YOLOv8,
+    store prediction in database and return response.
+    """
+
+    # ---------------------------------------------------------
     # Check Farm
-    # -------------------------------------------------
+    # ---------------------------------------------------------
 
     farm = (
         db.query(Farm)
@@ -36,9 +41,9 @@ def predict_disease_for_farm(
             detail="Farm not found",
         )
 
-    # -------------------------------------------------
+    # ---------------------------------------------------------
     # Get Crop
-    # -------------------------------------------------
+    # ---------------------------------------------------------
 
     crop = (
         db.query(Crop)
@@ -52,9 +57,9 @@ def predict_disease_for_farm(
             detail="Crop not found for this farm",
         )
 
-    # -------------------------------------------------
+    # ---------------------------------------------------------
     # Save Uploaded Image
-    # -------------------------------------------------
+    # ---------------------------------------------------------
 
     os.makedirs(UPLOAD_FOLDER, exist_ok=True)
 
@@ -73,15 +78,22 @@ def predict_disease_for_farm(
             buffer,
         )
 
-    # -------------------------------------------------
-    # AI Prediction
-    # -------------------------------------------------
+    # ---------------------------------------------------------
+    # YOLOv8 Prediction
+    # ---------------------------------------------------------
 
-    result = detect_disease(image_path)
+    try:
+        result = detect_disease(image_path)
 
-    # -------------------------------------------------
-    # Save to Database
-    # -------------------------------------------------
+    except Exception as e:
+        raise HTTPException(
+            status_code=500,
+            detail=f"Disease prediction failed: {str(e)}",
+        )
+
+    # ---------------------------------------------------------
+    # Save Prediction
+    # ---------------------------------------------------------
 
     prediction = save_disease_prediction(
         db=db,
@@ -94,16 +106,17 @@ def predict_disease_for_farm(
         model_version=result["model_version"],
     )
 
-    # -------------------------------------------------
-    # Response
-    # -------------------------------------------------
+    # ---------------------------------------------------------
+    # API Response
+    # ---------------------------------------------------------
 
     return {
-        "farm_id": farm.id,
+        "farm_id": prediction.farm_id,
         "farm_name": farm.farm_name,
-        "crop": crop.crop_name,
+        "crop": prediction.crop_name,
         "predicted_disease": prediction.predicted_disease,
-        "confidence": prediction.confidence,
+        "confidence": round(prediction.confidence * 100, 2),
+        "confidence_unit": "%",
         "treatment": prediction.treatment,
         "image_url": prediction.image_path,
         "model_version": prediction.model_version,
